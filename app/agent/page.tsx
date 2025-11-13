@@ -36,14 +36,16 @@ import {
 import api from "@/lib/axios";
 import { toast } from "react-toastify";
 
-const marketplaces = [
-  { value: "amazon", label: "Amazon", icon: Package },
-  { value: "shopify", label: "Shopify", icon: ShoppingCart },
-  { value: "ebay", label: "eBay", icon: Globe },
-  { value: "etsy", label: "Etsy", icon: Package },
-  { value: "woocommerce", label: "WooCommerce", icon: ShoppingCart },
-  { value: "magento", label: "Magento", icon: Globe },
-];
+const getMarketplaceIcon = (name: string) => {
+  const lowerName = name.toLowerCase();
+  if (lowerName.includes("amazon")) return Package;
+  if (lowerName.includes("shopify")) return ShoppingCart;
+  if (lowerName.includes("ebay")) return Globe;
+  if (lowerName.includes("etsy")) return Package;
+  if (lowerName.includes("woocommerce")) return ShoppingCart;
+  if (lowerName.includes("magento")) return Globe;
+  return Globe; // default
+};
 
 export default function BuildAgent() {
   const { data: session, status } = useSession();
@@ -51,6 +53,9 @@ export default function BuildAgent() {
   const [selectedMarketplace, setSelectedMarketplace] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDeploying, setIsDeploying] = useState(false);
+  const [marketplaces, setMarketplaces] = useState([]);
+  const [marketplacesLoading, setMarketplacesLoading] = useState(true);
+  const [marketplacesError, setMarketplacesError] = useState(null);
 
   useEffect(() => {
     // Check for token in localStorage
@@ -59,6 +64,31 @@ export default function BuildAgent() {
       router.replace("/auth"); // Redirect to /auth if not logged in
     }
   }, [router]);
+
+  useEffect(() => {
+    const fetchMarketplaces = async () => {
+      try {
+        setMarketplacesLoading(true);
+        const response = await api.get("/marketplaces/list");
+        const clients = response.data.clients;
+        const formattedMarketplaces = clients.map((client: { name: string }) => ({
+          value: client.name.toLowerCase().replace(/\s+/g, ""),
+          label: client.name,
+          icon: getMarketplaceIcon(client.name),
+        }));
+        setMarketplaces(formattedMarketplaces);
+        setMarketplacesError(null);
+      } catch (error) {
+        console.error("Error fetching marketplaces:", error);
+        setMarketplacesError("Failed to load marketplaces");
+        toast.error("Failed to load marketplaces");
+      } finally {
+        setMarketplacesLoading(false);
+      }
+    };
+
+    fetchMarketplaces();
+  }, []);
 
   if (status === "loading") {
     return (
@@ -199,9 +229,10 @@ export default function BuildAgent() {
                     <Select
                       value={selectedMarketplace}
                       onValueChange={setSelectedMarketplace}
+                      disabled={marketplacesLoading}
                     >
                       <SelectTrigger className="glass-morphism w-64">
-                        <SelectValue placeholder="Select marketplace" />
+                        <SelectValue placeholder={marketplacesLoading ? "Loading marketplaces..." : "Select marketplace"} />
                       </SelectTrigger>
                       <SelectContent>
                         {marketplaces.map((marketplace) => (

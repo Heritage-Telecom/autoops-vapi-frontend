@@ -49,17 +49,21 @@ export default function SignIn() {
     try {
       if (isSignUp) {
         // Registration
-        toast.success("Registration successful! Redirecting...");
+        console.log('Attempting registration with data:', data);
         const res = await api.post("/auth/register", data);
+        console.log('Registration response:', res);
+        toast.success("Registration successful! Redirecting...");
         if (res.status === 201) {
           router.push("/agent");
         }
       } else {
         // Login
+        console.log('Attempting login with email:', data.email);
         const res = await api.post("/auth/login", {
           email: data.email,
           password: data.password,
         });
+        console.log('Login response:', res);
         if (res.data.token) {
           localStorage.setItem("token", res.data.token); // Store token
           toast.success("Login successful! Redirecting...");
@@ -68,6 +72,7 @@ export default function SignIn() {
         }
       }
     } catch (err: any) {
+      console.log('Auth error:', err);
       toast.error("An error occurred. Please try again.");
       setError(
         err.response?.data?.message ||
